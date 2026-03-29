@@ -1,0 +1,35 @@
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+pydantic==2.5.3
+pydantic-settings==2.1.0
+python-dotenv==1.0.0
+
+# LangChain - 使用更新的兼容版本
+langchain>=0.1.0
+langchain-community>=0.0.20
+langchain-openai>=0.0.5
+langchain-chroma>=0.1.0
+langsmith>=0.1.0
+
+# 阿里云百炼
+dashscope>=1.14.1
+
+# Vector Store
+chromadb>=0.4.22
+
+# HTTP Client
+httpx>=0.26.0
+requests>=2.31.0
+
+# PDF Processing
+pypdf>=4.0.1
+python-multipart>=0.0.6
+
+# Logging
+loguru>=0.7.2
+
+# CORS
+python-jose[cryptography]>=3.3.0
+
+# OpenAI (用于兼容接口)
+openai>=1.0.0

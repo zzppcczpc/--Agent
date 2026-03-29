@@ -1,0 +1,105 @@
+version: '3.8'
+
+services:
+  # MySQL 数据库
+  mysql:
+    image: mysql:8.0
+    container_name: oa_mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: 111111
+      MYSQL_DATABASE: zhiliaooa
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    command: --default-authentication-plugin=mysql_native_password
+    networks:
+      - oa_network
+
+  # Redis 缓存
+  redis:
+    image: redis:7-alpine
+    container_name: oa_redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - oa_network
+
+  # Django 后端
+  backend:
+    build:
+      context: ./oaback
+      dockerfile: Dockerfile
+    container_name: oa_backend
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_NAME=zhiliaooa
+      - DB_USER=root
+      - DB_PASSWORD=111111
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - AI_SERVICE_URL=http://ai_service:8001
+    volumes:
+      - ./oaback:/www
+      - backend_media:/www/media
+      - backend_static:/www/static
+    depends_on:
+      - mysql
+      - redis
+    networks:
+      - oa_network
+
+  # FastAPI AI 服务
+  ai_service:
+    build:
+      context: ./RAGAgent
+      dockerfile: Dockerfile
+    container_name: oa_ai_service
+    restart: always
+    ports:
+      - "8001:8001"
+    environment:
+      - DASHSCOPE_API_KEY=sk-bfd8676bba9e49ca9545c6d4b4305710
+      - OA_BACKEND_URL=http://backend:8000
+    volumes:
+      - ./RAGAgent:/app
+      - ai_data:/app/data
+      - ai_logs:/app/logs
+    networks:
+      - oa_network
+
+  # Vue 前端
+  frontend:
+    build:
+      context: ./oafront_src
+      dockerfile: Dockerfile
+    container_name: oa_frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+      - ai_service
+    networks:
+      - oa_network
+
+volumes:
+  mysql_data:
+  redis_data:
+  backend_media:
+  backend_static:
+  ai_data:
+  ai_logs:
+
+networks:
+  oa_network:
+    driver: bridge

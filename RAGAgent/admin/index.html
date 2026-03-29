@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>知识库管理 - OA AI 助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .actions {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+        }
+
+        .btn-success {
+            background: #48bb78;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #38a169;
+        }
+
+        .btn-danger {
+            background: #f56565;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #e53e3e;
+        }
+
+        .documents {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .doc-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .doc-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .doc-card h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .doc-card p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .editor {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            display: none;
+        }
+
+        .editor.active {
+            display: block;
+        }
+
+        .editor h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .editor input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+
+        .editor textarea {
+            width: 100%;
+            min-height: 400px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            resize: vertical;
+        }
+
+        .editor-actions {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: white;
+            font-size: 18px;
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .message.success {
+            background: #c6f6d5;
+            color: #22543d;
+            border: 1px solid #9ae6b4;
+        }
+
+        .message.error {
+            background: #fed7d7;
+            color: #742a2a;
+            border: 1px solid #fc8181;
+        }
+
+        .message.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 知识库管理</h1>
+            <p>管理 OA AI 助手的知识库文档，编辑后记得重建索引</p>
+        </div>
+
+        <div id="message" class="message"></div>
+
+        <div class="actions">
+            <button class="btn btn-primary" onclick="showNewDocForm()">➕ 新建文档</button>
+            <button class="btn btn-success" onclick="rebuildIndex()">🔄 重建索引</button>
+            <button class="btn btn-primary" onclick="loadDocuments()">🔃 刷新列表</button>
+        </div>
+
+        <div id="loading" class="loading">加载中...</div>
+
+        <div id="documents" class="documents"></div>
+
+        <div id="editor" class="editor">
+            <h2 id="editor-title">编辑文档</h2>
+            <input type="text" id="filename" placeholder="文件名（例如：员工手册.txt）">
+            <textarea id="content" placeholder="在此输入文档内容..."></textarea>
+            <div class="editor-actions">
+                <button class="btn btn-success" onclick="saveDocument()">💾 保存</button>
+                <button class="btn btn-danger" onclick="deleteDocument()">🗑️ 删除</button>
+                <button class="btn btn-primary" onclick="closeEditor()">❌ 取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8001/api/knowledge';
+        let currentDoc = null;
+
+        // 加载文档列表
+        async function loadDocuments() {
+            try {
+                document.getElementById('loading').style.display = 'block';
+                document.getElementById('documents').innerHTML = '';
+                
+                const response = await fetch(`${API_BASE}/documents`);
+                const documents = await response.json();
+                
+                document.getElementById('loading').style.display = 'none';
+                
+                const container = document.getElementById('documents');
+                
+                if (documents.length === 0) {
+                    container.innerHTML = '<p style="color: white; text-align: center;">暂无文档，点击"新建文档"开始添加</p>';
+                    return;
+                }
+                
+                documents.forEach(doc => {
+                    const card = document.createElement('div');
+                    card.className = 'doc-card';
+                    card.onclick = () => editDocument(doc);
+                    card.innerHTML = `
+                        <h3>📄 ${doc.filename}</h3>
+                        <p>大小: ${(doc.size / 1024).toFixed(2)} KB</p>
+                        <p>字符数: ${doc.size}</p>
+                    `;
+                    container.appendChild(card);
+                });
+            } catch (error) {
+                showMessage('加载失败: ' + error.message, 'error');
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        // 编辑文档
+        function editDocument(doc) {
+            currentDoc = doc;
+            document.getElementById('editor-title').textContent = '编辑文档';
+            document.getElementById('filename').value = doc.filename;
+            document.getElementById('filename').disabled = true;
+            document.getElementById('content').value = doc.content;
+            document.getElementById('editor').classList.add('active');
+            window.scrollTo({ top: document.getElementById('editor').offsetTop - 20, behavior: 'smooth' });
+        }
+
+        // 新建文档
+        function showNewDocForm() {
+            currentDoc = null;
+            document.getElementById('editor-title').textContent = '新建文档';
+            document.getElementById('filename').value = '';
+            document.getElementById('filename').disabled = false;
+            document.getElementById('content').value = '';
+            document.getElementById('editor').classList.add('active');
+            window.scrollTo({ top: document.getElementById('editor').offsetTop - 20, behavior: 'smooth' });
+        }
+
+        // 保存文档
+        async function saveDocument() {
+            const filename = document.getElementById('filename').value.trim();
+            const content = document.getElementById('content').value;
+            
+            if (!filename) {
+                showMessage('请输入文件名', 'error');
+                return;
+            }
+            
+            if (!filename.endsWith('.txt')) {
+                showMessage('文件名必须以 .txt 结尾', 'error');
+                return;
+            }
+            
+            if (!content.trim()) {
+                showMessage('文档内容不能为空', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/documents`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ filename, content })
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || '保存失败');
+                }
+                
+                showMessage('保存成功！记得重建索引以生效', 'success');
+                closeEditor();
+                loadDocuments();
+            } catch (error) {
+                showMessage('保存失败: ' + error.message, 'error');
+            }
+        }
+
+        // 删除文档
+        async function deleteDocument() {
+            if (!currentDoc) {
+                showMessage('请先选择要删除的文档', 'error');
+                return;
+            }
+            
+            if (!confirm(`确定要删除 ${currentDoc.filename} 吗？`)) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/documents/${currentDoc.filename}`, {
+                    method: 'DELETE'
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || '删除失败');
+                }
+                
+                showMessage('删除成功！记得重建索引以生效', 'success');
+                closeEditor();
+                loadDocuments();
+            } catch (error) {
+                showMessage('删除失败: ' + error.message, 'error');
+            }
+        }
+
+        // 重建索引
+        async function rebuildIndex() {
+            if (!confirm('重建索引需要一些时间，确定要继续吗？')) {
+                return;
+            }
+            
+            try {
+                showMessage('正在重建索引，请稍候...', 'success');
+                
+                const response = await fetch(`${API_BASE}/rebuild`, {
+                    method: 'POST'
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || '重建失败');
+                }
+                
+                const result = await response.json();
+                showMessage('索引重建成功！知识库已更新', 'success');
+            } catch (error) {
+                showMessage('重建失败: ' + error.message, 'error');
+            }
+        }
+
+        // 关闭编辑器
+        function closeEditor() {
+            document.getElementById('editor').classList.remove('active');
+            currentDoc = null;
+        }
+
+        // 显示消息
+        function showMessage(text, type) {
+            const message = document.getElementById('message');
+            message.textContent = text;
+            message.className = `message ${type} active`;
+            
+            setTimeout(() => {
+                message.classList.remove('active');
+            }, 5000);
+        }
+
+        // 页面加载时自动加载文档列表
+        window.onload = loadDocuments;
+    </script>
+</body>
+</html>
